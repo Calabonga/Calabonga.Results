@@ -17,6 +17,10 @@ git config core.hooksPath .githooks
 
 ## Version history
 
+### 2026-12-04 v2.0.2
+
+* Package publishing moved to NuGet Trusted Publishing
+
 ### 2024-03-04 v1.0.1
 
 * Redundant Operation properties are hided using an internal modifier
