@@ -17,8 +17,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 # restore + сборка (решение целиком)
-dotnet restore src/Calabonga.Results.sln
-dotnet build src/Calabonga.Results.sln --configuration Release
+dotnet restore src/Calabonga.Results.slnx
+dotnet build src/Calabonga.Results.slnx --configuration Release
 
 # запуск unit-тестов
 dotnet test src/Calabonga.Results.Tests/Calabonga.Results.Tests.csproj
@@ -66,6 +66,6 @@ Operation<int, string> DoWork(int arg)
 - В `Operation<T, T1, T2, T3>` оператор `implicit operator Operation<T, T1, T2, T3>(ErrorResult<T1> result)` ([Operation.cs:197](../src/Calabonga.Results/Operation.cs:197)) исторически передавал в конструктор саму структуру `result` вместо `result.Error`, из-за чего `Error` для первого типа ошибки содержал бы `ErrorResult<T1>` целиком, а не значение ошибки (асимметрично веткам для `T2`/`T3`). Баг исправлен; регрессия покрыта тестом `GetResultOrOneOfThreeErrors_Should_ReturnFirstErrorTypeValue_When_ArgumentEquals200` в [OperationResultTests.cs](../src/Calabonga.Results.Tests/OperationResultTests.cs).
 - `Result`/`Error` в `SuccessResult`/`ErrorResult<T>` намеренно `internal` — библиотека не даёт создавать `Operation<...>` напрямую из этих DTO вне сборки, только через `Operation.Result(...)`/`Operation.Error(...)` и неявные операторы. Не убирайте модификатор `internal`, не проверив, не нарушает ли это задуманный API.
 - Пакет издаётся из `Calabonga.Results.csproj`, но корневой namespace — `Calabonga.OperationResults` (переименован в v1.1.0, см. [README.md](../README.md)); не путайте имя пакета/решения с namespace при поиске типов.
-- В `.csproj` версия пакета (`<Version>`) и changelog в [src/Calabonga.Results/README.md](../src/Calabonga.Results/README.md) (упаковывается в nuget) обновляются вручную при каждом релизе — публикация в GitHub Actions ([`.github/workflows/main.yml`](../.github/workflows/main.yml)) срабатывает при каждом push в `main` и требует секрет `NUGET_API_KEY`; повторная публикация той же версии пропускается флагом `--skip-duplicate`.
+- В `.csproj` версия пакета (`<Version>`) и changelog в [README.md](../README.md) (упаковывается в nuget) обновляются при каждом релизе (patch-версию может увеличивать хук `.githooks/pre-commit`, если он включён) — публикация в GitHub Actions ([`.github/workflows/main.yml`](../.github/workflows/main.yml)) срабатывает при каждом push в `main` и использует NuGet Trusted Publishing: нужны политика на nuget.org (привязана к имени файла `main.yml`) и секрет `NUGET_USER` (имя профиля на nuget.org); повторная публикация той же версии пропускается флагом `--skip-duplicate`.
 - Тестовый проект переведён на `xunit.v3` ([Calabonga.Results.Tests.csproj](../src/Calabonga.Results.Tests/Calabonga.Results.Tests.csproj)) и использует `AutoFixture` для генерации тестовых данных — в соответствии с [testing.md](../.claude/rules/testing.md). `Moq` намеренно не подключён: в проекте нет интерфейсов/внешних зависимостей для мокирования (`Operation<...>` — value-типы); добавляйте пакет только когда появится реальная необходимость мокировать что-то.
 - `xunit.v3` — тестовый проект теперь самостоятельный исполняемый файл (`<OutputType>Exe</OutputType>`) и запускается как MTP-приложение (Microsoft.Testing.Platform), а не через VSTest. Из-за этого `dotnet test` на .NET 10 SDK требует секцию `"test": { "runner": "Microsoft.Testing.Platform" }` в [global.json](../global.json) в корне репозитория — без неё команда падает с ошибкой `MTP error` о неподдерживаемом VSTest-таргете. CI ([`.github/workflows/main.yml`](../.github/workflows/main.yml)) из-за этого также переведён на .NET 10 SDK (`dotnet-version: 10.0.x`) — на более старом SDK новый режим `dotnet test` недоступен.
