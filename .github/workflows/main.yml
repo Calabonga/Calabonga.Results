@@ -12,6 +12,9 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC-токен для NuGet Trusted Publishing
 
     steps:
       - uses: actions/checkout@v7
@@ -30,5 +33,11 @@ jobs:
       - name: Run Unit Tests
         run: dotnet test src/Calabonga.Results.Tests/Calabonga.Results.Tests.csproj
 
+      - name: NuGet login (OIDC)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Publish NuGet Package Calabonga.Results
-        run: dotnet nuget push "${{env.DOTNET_ROOT}}\Package\*.nupkg" --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push "${{env.DOTNET_ROOT}}\Package\*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
